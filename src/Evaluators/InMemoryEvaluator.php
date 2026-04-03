@@ -12,7 +12,6 @@ use Kevintherm\Exprc\Ast\Node;
 use Kevintherm\Exprc\Ast\NotNode;
 use Kevintherm\Exprc\EvaluatorInterface;
 use Kevintherm\Exprc\Exceptions\EvaluatorException;
-use RuntimeException;
 use Traversable;
 
 final class InMemoryEvaluator implements EvaluatorInterface
@@ -22,6 +21,26 @@ final class InMemoryEvaluator implements EvaluatorInterface
      */
     public function __construct(private readonly array $record)
     {
+    }
+
+    /**
+     * Fluent factory that returns an evaluator configured with a specific record.
+     *
+     * @param array<string|int, mixed> $record
+     */
+    public static function for(array $record): self
+    {
+        return new self($record);
+    }
+
+    /**
+     * Backward-compatible one-shot API.
+     *
+     * @param array<string|int, mixed> $record
+     */
+    public static function match(array $record, Node $ast): mixed
+    {
+        return self::for($record)->evaluate($ast);
     }
 
     public function evaluate(Node $node): mixed

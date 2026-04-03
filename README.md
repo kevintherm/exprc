@@ -79,20 +79,20 @@ $matches = $exprc->matches($rule, $record);
 <?php
 
 use Kevintherm\Exprc\Exprc;
-use Kevintherm\Exprc\Evaluators\InMemoryEvaluator;
+use Kevintherm\Exprc\Evaluators\InMemoryEpvaluator;
 use Kevintherm\Exprc\Evaluators\CallbackEvaluator;
 
 $exprc = new Exprc();
 $ast = $exprc->parse("status IN ['active','pending'] AND tags CONTAINS 'beta'");
 
-$inMemory = (new InMemoryEvaluator([
+$inMemory = InMemoryEvaluator::for([
     'status' => 'active',
     'tags' => ['beta', 'pro'],
-]))->evaluate($ast);
+])->evaluate($ast);
 
-$callback = (new CallbackEvaluator(function ($comparison): bool {
+$callback = CallbackEvaluator::for(function ($comparison): bool {
     return $comparison->field === 'status' && $comparison->value === 'active';
-}))->evaluate($ast);
+})->evaluate($ast);
 ```
 
 ## Query Builder Usage (Laravel)
@@ -116,7 +116,7 @@ $resolver = new CollectionFieldResolver(
 );
 
 $query = DB::table('rules as r');
-$exprc->evaluateToQuery($ast, $query, $resolver);
+QueryBuilderEvaluator::for($query, $resolver)->evaluate($ast);
 
 $results = $query->get();
 ```

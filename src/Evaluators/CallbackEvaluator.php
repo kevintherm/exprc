@@ -26,6 +26,26 @@ final class CallbackEvaluator implements EvaluatorInterface
             : Closure::fromCallable($handler);
     }
 
+    /**
+     * Fluent factory that returns an evaluator configured with a callback.
+     *
+     * @param callable(ComparisonNode): bool $handler
+     */
+    public static function for(callable $handler): self
+    {
+        return new self($handler);
+    }
+
+    /**
+     * Backward-compatible one-shot API.
+     *
+     * @param callable(ComparisonNode): bool $handler
+     */
+    public static function match(callable $handler, Node $ast): mixed
+    {
+        return self::for($handler)->evaluate($ast);
+    }
+
     public function evaluate(Node $node): mixed
     {
         return $this->evaluateNode($node);

@@ -27,6 +27,22 @@ final class QueryBuilderEvaluator implements EvaluatorInterface
 
     private readonly FieldResolverInterface $resolver;
 
+    /**
+     * Fluent factory that returns an evaluator configured with a query builder.
+     */
+    public static function for(object $query, ?FieldResolverInterface $resolver = null): self
+    {
+        return new self($query, $resolver);
+    }
+
+    /**
+     * Backward-compatible one-shot API.
+     */
+    public static function apply(object $query, Node $ast, ?FieldResolverInterface $resolver = null): object
+    {
+        return self::for($query, $resolver)->evaluate($ast);
+    }
+
     public function evaluate(Node $node): mixed
     {
         $this->applyNode($this->query, $node, 'and');
