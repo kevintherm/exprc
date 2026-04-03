@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kevintherm\Exprc\Evaluators;
+
+use Closure;
+use Kevintherm\Exprc\Ast\ComparisonNode;
+use Kevintherm\Exprc\Ast\LogicalNode;
+use Kevintherm\Exprc\Ast\Node;
+use Kevintherm\Exprc\Ast\NotNode;
+use Kevintherm\Exprc\EvaluatorInterface;
+use RuntimeException;
+
+final class CallbackEvaluator implements EvaluatorInterface
+{
+    private readonly Closure $handler;
+
+    /**
+     * @param callable(ComparisonNode): bool $handler
+     */
+    public function __construct(callable $handler)
+    {
+        $this->handler = $handler instanceof Closure
+            ? $handler
+            : Closure::fromCallable($handler);
+    }
+
+    public function evaluate(Node $node): mixed
+    {
+        return $this->evaluateNode($node);
+    }
+
+    private function evaluateNode(Node $node): bool
+    {
+        if ($node instanceof ComparisonNode) {
+            return (bool) ($this->handler)($node);
+        }
+
+        if ($node instanceof LogicalNode) {
+            $left = $this->evaluateNode($node->left);
+            $right = $this->evaluateNode($node->right);
+
+            return strtoupper($node->operator) === 'AND'
+                ? ($left && $right)
+                : ($left || $right);
+        }
+
+        if ($node instanceof NotNode) {
+            return !$this->evaluateNode($node->node);
+        }
+
+        throw new RuntimeException('Unknown AST node received by CallbackEvaluator.');
+    }
+}
