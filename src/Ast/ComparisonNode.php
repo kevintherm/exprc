@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Kevintherm\Exprc\Ast;
 
-final class ComparisonNode implements Node
+readonly class ComparisonNode implements Node
 {
     /**
      * @param string|int|float|bool|null|array<int, mixed>|Node $value
@@ -14,5 +14,10 @@ final class ComparisonNode implements Node
         public string $operator,
         public string|int|float|bool|null|array|Node $value,
     ) {
+    }
+
+    public function accept(VisitorInterface $visitor): mixed
+    {
+        return $visitor->visitComparisonNode($this);
     }
 }

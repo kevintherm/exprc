@@ -13,19 +13,19 @@ use Kevintherm\Exprc\Resolvers\CollectionFieldResolver;
 use Kevintherm\Exprc\Resolvers\FieldResolverInterface;
 use RuntimeException;
 
-final class QueryBuilderEvaluator implements EvaluatorInterface
+class QueryBuilderEvaluator implements EvaluatorInterface
 {
     /**
      * @param object $query Illuminate query builder instance
      */
     public function __construct(
-        private readonly object $query,
+        protected readonly object $query,
         ?FieldResolverInterface $resolver = null,
     ) {
         $this->resolver = $resolver ?? new CollectionFieldResolver();
     }
 
-    private readonly FieldResolverInterface $resolver;
+    protected readonly FieldResolverInterface $resolver;
 
     /**
      * Fluent factory that returns an evaluator configured with a query builder.
@@ -45,9 +45,19 @@ final class QueryBuilderEvaluator implements EvaluatorInterface
 
     public function evaluate(Node $node): mixed
     {
+        $this->beforeProcessNode($node);
         $this->applyNode($this->query, $node, 'and');
+        $this->afterProcessNode($node, $this->query);
 
         return $this->query;
+    }
+
+    public function beforeProcessNode(Node $node): void
+    {
+    }
+
+    public function afterProcessNode(Node $node, mixed $result): void
+    {
     }
 
     private function applyNode(object $builder, Node $node, string $boolean): void
@@ -67,7 +77,25 @@ final class QueryBuilderEvaluator implements EvaluatorInterface
             return;
         }
 
+        if ($node instanceof \Kevintherm\Exprc\Ast\NullComparisonNode) {
+            $this->applyNullComparisonNode($builder, $node, $boolean);
+            return;
+        }
+
         throw new RuntimeException('Unknown AST node received by QueryBuilderEvaluator.');
+    }
+
+    private function applyNullComparisonNode(object $builder, \Kevintherm\Exprc\Ast\NullComparisonNode $node, string $boolean): void
+    {
+        $field = $this->resolver->resolve($node->field);
+        
+        if ($node->isNot) {
+            /** @phpstan-ignore-next-line */
+            $builder->whereNotNull($field, $boolean);
+        } else {
+            /** @phpstan-ignore-next-line */
+            $builder->whereNull($field, $boolean);
+        }
     }
 
     private function applyLogicalNode(object $builder, LogicalNode $node, string $boolean): void

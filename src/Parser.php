@@ -9,6 +9,8 @@ use Kevintherm\Exprc\Ast\IdentifierNode;
 use Kevintherm\Exprc\Ast\LogicalNode;
 use Kevintherm\Exprc\Ast\Node;
 use Kevintherm\Exprc\Ast\NotNode;
+use Kevintherm\Exprc\Ast\NullComparisonNode;
+use Kevintherm\Exprc\Exceptions\LexerException;
 use Kevintherm\Exprc\Exceptions\ParserException;
 
 /**
@@ -17,15 +19,15 @@ use Kevintherm\Exprc\Exceptions\ParserException;
  * It takes tokens from the Lexer and builds an Abstract Syntax Tree (AST) using recursive descent.
  * Implements operator precedence: OR < AND < NOT < Primary.
  */
-final class Parser
+class Parser
 {
     /**
      * @var array<int, array{type: string, value: mixed, position: int}>
      */
-    private array $tokens = [];
-    private int $cursor = 0;
+    protected array $tokens = [];
+    protected int $cursor = 0;
 
-    public function __construct(private readonly ?\Kevintherm\Exprc\Lexer $lexer = null)
+    public function __construct(protected readonly ?\Kevintherm\Exprc\Lexer $lexer = null)
     {
     }
 
@@ -35,7 +37,7 @@ final class Parser
      * @param string $rule The rule string to parse.
      * @return Node The root AST node.
      * @throws ParserException On grammatical error.
-     * @throws \Kevintherm\Exprc\Exceptions\LexerException If lexical error occurs.
+     * @throws LexerException If lexical error occurs.
      */
     public function parse(string $rule): Node
     {
@@ -102,12 +104,17 @@ final class Parser
         return $this->parseComparison();
     }
 
-    private function parseComparison(): ComparisonNode
+    private function parseComparison(): Node
     {
         $field = $this->parseField();
         $operatorToken = $this->consume(\Kevintherm\Exprc\Lexer::T_OPERATOR, 'Expected comparison operator after field.');
 
         $operator = strtoupper(trim((string) $operatorToken['value']));
+
+        if ($operator === 'IS NULL' || $operator === 'IS NOT NULL') {
+            return new NullComparisonNode($field, $operator === 'IS NOT NULL');
+        }
+
         $value = $this->parseValue();
 
         $this->assertOperatorValueCompatibility($operator, $value, $operatorToken);
@@ -184,6 +191,7 @@ final class Parser
             'LIKE', 'NOT LIKE',
             'IN', 'NOT IN',
             'CONTAINS', 'NOT CONTAINS',
+            'IS NULL', 'IS NOT NULL',
         ];
 
         if (!in_array($operator, $supportedOperators, true)) {

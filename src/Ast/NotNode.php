@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Kevintherm\Exprc\Ast;
 
-final class NotNode implements Node
+readonly class NotNode implements Node
 {
     public function __construct(public Node $node)
     {
+    }
+
+    public function accept(VisitorInterface $visitor): mixed
+    {
+        return $visitor->visitNotNode($this);
     }
 }

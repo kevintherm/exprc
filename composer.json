@@ -9,7 +9,7 @@
         }
     },
     "require": {
-        "php": "^8.1"
+        "php": "^8.2"
     },
     "suggest": {
         "illuminate/database": "Use QueryBuilderEvaluator to apply rules directly to Laravel query builders."

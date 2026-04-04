@@ -14,12 +14,12 @@ use Kevintherm\Exprc\EvaluatorInterface;
 use Kevintherm\Exprc\Exceptions\EvaluatorException;
 use Traversable;
 
-final class InMemoryEvaluator implements EvaluatorInterface
+class InMemoryEvaluator implements EvaluatorInterface
 {
     /**
      * @param array<string|int, mixed> $record
      */
-    public function __construct(private readonly array $record)
+    public function __construct(protected readonly array $record)
     {
     }
 
@@ -45,7 +45,19 @@ final class InMemoryEvaluator implements EvaluatorInterface
 
     public function evaluate(Node $node): mixed
     {
-        return $this->evaluateNode($node);
+        $this->beforeProcessNode($node);
+        $result = $this->evaluateNode($node);
+        $this->afterProcessNode($node, $result);
+
+        return $result;
+    }
+
+    public function beforeProcessNode(Node $node): void
+    {
+    }
+
+    public function afterProcessNode(Node $node, mixed $result): void
+    {
     }
 
     private function evaluateNode(Node $node): bool
@@ -67,7 +79,30 @@ final class InMemoryEvaluator implements EvaluatorInterface
             return $this->evaluateComparison($node);
         }
 
+        if ($node instanceof \Kevintherm\Exprc\Ast\NullComparisonNode) {
+            return $this->evaluateNullComparison($node);
+        }
+
         throw new EvaluatorException('Unknown AST node received by InMemoryEvaluator.');
+    }
+
+    private function evaluateNullComparison(\Kevintherm\Exprc\Ast\NullComparisonNode $node): bool
+    {
+        $resolvedValues = $this->resolveFieldValues($this->record, $node->field);
+
+        if ($resolvedValues === []) {
+             // If field doesn't exist, it's effectively null for 'IS NULL' check
+             return !$node->isNot;
+        }
+
+        foreach ($resolvedValues as $value) {
+            $isNull = ($value === null);
+            if ($node->isNot ? !$isNull : $isNull) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function evaluateComparison(ComparisonNode $node): bool

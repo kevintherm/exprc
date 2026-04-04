@@ -12,7 +12,7 @@ use Kevintherm\Exprc\Exceptions\LexerException;
  * It tokenizes a rule string into an array of tokens for the parser to consume.
  * Supports structural tokens, logical operators, comparison operators, and values.
  */
-final class Lexer
+class Lexer
 {
     public const T_LPAREN = 'LPAREN';
     public const T_RPAREN = 'RPAREN';
@@ -23,12 +23,18 @@ final class Lexer
     public const T_AND = 'AND';
     public const T_OR = 'OR';
     public const T_NOT = 'NOT';
+    public const T_IS = 'IS';
     public const T_OPERATOR = 'OPERATOR';
     public const T_IDENTIFIER = 'IDENTIFIER';
     public const T_VALUE = 'VALUE';
     public const T_ARRAY_START = 'ARRAY_START';
     public const T_ARRAY_END = 'ARRAY_END';
     public const T_EOF = 'EOF';
+
+    public function __construct(
+        protected readonly TokenRegistry $registry = new TokenRegistry()
+    ) {
+    }
 
     /**
      * Tokenize an input string into an array of tokens.
@@ -52,6 +58,23 @@ final class Lexer
             }
 
             $position = $cursor;
+
+            // Check custom tokens from registry first (if any) or handle our specific logic
+            // For now, let's keep the optimized loop but make it more extensible via Lexer overrides.
+
+            if ($cursor + 4 < $length && strtolower(substr($input, $cursor, 3)) === 'is' && ctype_space($input[$cursor + 2])) {
+                $lookahead = substr($input, $cursor + 3);
+                if (strtolower(substr($lookahead, 0, 4)) === 'null' && (strlen($lookahead) === 4 || !ctype_alnum($lookahead[4]))) {
+                     $tokens[] = $this->token(self::T_OPERATOR, 'IS NULL', $position);
+                     $cursor += 7;
+                     continue;
+                }
+                if (strtolower(substr($lookahead, 0, 8)) === 'not null' && (strlen($lookahead) === 8 || !ctype_alnum($lookahead[8]))) {
+                     $tokens[] = $this->token(self::T_OPERATOR, 'IS NOT NULL', $position);
+                     $cursor += 11;
+                     continue;
+                }
+            }
 
             if ($cursor + 1 < $length) {
                 $twoChar = $char . $input[$cursor + 1];
@@ -124,6 +147,30 @@ final class Lexer
                 $word = $this->parseWordOrIdentifier($input, $cursor);
                 $upper = strtoupper($word);
                 $isSimpleWord = !$this->containsPathSyntax($word);
+
+                if ($isSimpleWord && $upper === 'IS') {
+                    $peek = ltrim(substr($input, $cursor));
+                    $upperPeek = strtoupper($peek);
+                    if (str_starts_with($upperPeek, 'NULL')) {
+                        while ($cursor < $length && ctype_space($input[$cursor])) { $cursor++; }
+                        $this->parseWordOrIdentifier($input, $cursor); // consume NULL
+                        $tokens[] = $this->token(self::T_OPERATOR, 'IS NULL', $position);
+                        continue;
+                    }
+                    if (str_starts_with($upperPeek, 'NOT')) {
+                        $savedCursor = $cursor;
+                        while ($cursor < $length && ctype_space($input[$cursor])) { $cursor++; }
+                        $this->parseWordOrIdentifier($input, $cursor); // consume NOT
+                        $peekNext = ltrim(substr($input, $cursor));
+                        if (str_starts_with(strtoupper($peekNext), 'NULL')) {
+                            while ($cursor < $length && ctype_space($input[$cursor])) { $cursor++; }
+                            $this->parseWordOrIdentifier($input, $cursor); // consume NULL
+                            $tokens[] = $this->token(self::T_OPERATOR, 'IS NOT NULL', $position);
+                            continue;
+                        }
+                        $cursor = $savedCursor; // backtrack
+                    }
+                }
 
                 if ($isSimpleWord && $upper === 'NOT') {
                     $negatedOperator = $this->consumeNegatedOperator($input, $cursor);

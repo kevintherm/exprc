@@ -9,4 +9,8 @@ use Kevintherm\Exprc\Ast\Node;
 interface EvaluatorInterface
 {
     public function evaluate(Node $node): mixed;
+
+    public function beforeProcessNode(Node $node): void;
+
+    public function afterProcessNode(Node $node, mixed $result): void;
 }

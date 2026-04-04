@@ -12,9 +12,9 @@ use Kevintherm\Exprc\Ast\NotNode;
 use Kevintherm\Exprc\EvaluatorInterface;
 use RuntimeException;
 
-final class CallbackEvaluator implements EvaluatorInterface
+class CallbackEvaluator implements EvaluatorInterface
 {
-    private readonly Closure $handler;
+    protected readonly Closure $handler;
 
     /**
      * @param callable(ComparisonNode): bool $handler
@@ -48,12 +48,25 @@ final class CallbackEvaluator implements EvaluatorInterface
 
     public function evaluate(Node $node): mixed
     {
-        return $this->evaluateNode($node);
+        $this->beforeProcessNode($node);
+        $result = $this->evaluateNode($node);
+        $this->afterProcessNode($node, $result);
+
+        return $result;
+    }
+
+    public function beforeProcessNode(Node $node): void
+    {
+    }
+
+    public function afterProcessNode(Node $node, mixed $result): void
+    {
     }
 
     private function evaluateNode(Node $node): bool
     {
-        if ($node instanceof ComparisonNode) {
+        if ($node instanceof ComparisonNode || $node instanceof \Kevintherm\Exprc\Ast\NullComparisonNode) {
+            /** @phpstan-ignore-next-line */
             return (bool) ($this->handler)($node);
         }
 
