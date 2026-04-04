@@ -10,7 +10,7 @@ It parses rule strings into an AST once, then lets you evaluate that AST with di
 
 ## Prerequisites
 
-- PHP 8.1+
+- PHP 8.2+
 
 ## Install
 
@@ -37,6 +37,7 @@ Core parser and AST are framework-agnostic. Evaluators are swappable adapters.
 - `LIKE` / `NOT LIKE`
 - `IN` / `NOT IN`
 - `CONTAINS` / `NOT CONTAINS`
+- `IS NULL` / `IS NOT NULL`
 
 ## Logical Operators & Precedence
 
@@ -138,26 +139,58 @@ Use either brackets or parentheses:
 - `[1, 'two', true, null]`
 - `[]` or `()`
 
-## Extension Points
+## Extension & Customization
 
-### Custom Evaluator
+Exprc is designed to be highly extensible via composition and visitors.
 
-Implement `Kevintherm\Exprc\EvaluatorInterface`.
+### AST Node Visitors
 
-```php
-public function evaluate(Node $node): mixed;
-```
-
-### Custom Field Resolver
-
-Implement `Kevintherm\Exprc\Resolvers\FieldResolverInterface`.
+You can traverse the AST before evaluation for static analysis or transformation using the `VisitorInterface`.
 
 ```php
-public function resolve(string $field): string;
+use Kevintherm\Exprc\Ast\VisitorInterface;
+use Kevintherm\Exprc\Ast\ComparisonNode;
+
+class RelationshipFinder implements VisitorInterface {
+    public array $relationships = [];
+    
+    public function visitComparisonNode(ComparisonNode $node): mixed {
+        if (str_contains($node->field, '.')) {
+            $this->relationships[] = explode('.', $node->field)[0];
+        }
+        return null;
+    }
+    // ... implement other methods
+}
+
+$finder = new RelationshipFinder();
+$ast->accept($finder);
+// $finder->relationships now contains all base relations found in the rule
 ```
+
+### Custom AST Nodes & Evaluator Hooks
+
+All core classes are non-final. You can extend `ComparisonNode` to create specialized nodes (like `VeloquentComparisonNode`) or use evaluator hooks:
+
+```php
+class MyEvaluator extends InMemoryEvaluator {
+    public function beforeProcessNode(Node $node): void {
+        // Intercept node before evaluation
+    }
+
+    public function afterProcessNode(Node $node, mixed $result): void {
+        // Log or transform result
+    }
+}
+```
+
+### Extensible Parsing
+
+The `Lexer` and `Parser` classes can be extended. Use the `TokenRegistry` to prepare for custom symbols (like `@` for system variables or `->` for JSON paths).
 
 ## Notes
 
-- AST nodes are readonly value objects with no behavior.
-- Parser only builds AST and never evaluates.
-- Evaluators fail fast with runtime exceptions on unknown nodes/operators.
+- AST nodes are `readonly` value objects (PHP 8.2+).
+- Metadata-aware nodes can be created by extending base node classes.
+- Evaluators support standard hooks for plugin-like behavior.
+- `IS NULL` and `IS NOT NULL` are treated as first-class `NullComparisonNode` objects.
