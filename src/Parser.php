@@ -122,7 +122,7 @@ class Parser
         return new ComparisonNode($field, $operator, $value);
     }
 
-    private function parseField(): string
+    protected function parseField(): string
     {
         $token = $this->consume(\Kevintherm\Exprc\Lexer::T_IDENTIFIER, 'Expected field identifier.');
 
@@ -184,7 +184,7 @@ class Parser
      * @param string|int|float|bool|null|array<int, mixed>|Node $value
      * @param array{type: string, value: mixed, position: int} $token
      */
-    private function assertOperatorValueCompatibility(string $operator, string|int|float|bool|null|array|Node $value, array $token): void
+    protected function assertOperatorValueCompatibility(string $operator, string|int|float|bool|null|array|Node $value, array $token): void
     {
         $supportedOperators = [
             '=', '!=', '>', '>=', '<', '<=',

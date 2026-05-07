@@ -60,7 +60,7 @@ class InMemoryEvaluator implements EvaluatorInterface
     {
     }
 
-    private function evaluateNode(Node $node): bool
+    protected function evaluateNode(Node $node): bool
     {
         if ($node instanceof LogicalNode) {
             $left = $this->evaluateNode($node->left);
@@ -86,7 +86,7 @@ class InMemoryEvaluator implements EvaluatorInterface
         throw new EvaluatorException('Unknown AST node received by InMemoryEvaluator.');
     }
 
-    private function evaluateNullComparison(\Kevintherm\Exprc\Ast\NullComparisonNode $node): bool
+    protected function evaluateNullComparison(\Kevintherm\Exprc\Ast\NullComparisonNode $node): bool
     {
         $resolvedValues = $this->resolveFieldValues($this->record, $node->field);
 
@@ -105,7 +105,7 @@ class InMemoryEvaluator implements EvaluatorInterface
         return false;
     }
 
-    private function evaluateComparison(ComparisonNode $node): bool
+    protected function evaluateComparison(ComparisonNode $node): bool
     {
         $operator = strtoupper($node->operator);
         $resolvedValues = $this->resolveFieldValues($this->record, $node->field);
@@ -146,7 +146,7 @@ class InMemoryEvaluator implements EvaluatorInterface
     /**
      * @param string|int|float|bool|null|array<int, mixed>|Node $expected
      */
-    private function applyOperator(mixed $actual, string $operator, string|int|float|bool|null|array|Node $expected): bool
+    protected function applyOperator(mixed $actual, string $operator, string|int|float|bool|null|array|Node $expected): bool
     {
         if ($expected instanceof IdentifierNode) {
             $resolved = $this->resolveFieldValues($this->record, $expected->name);
@@ -206,7 +206,7 @@ class InMemoryEvaluator implements EvaluatorInterface
         return is_string($value) && is_numeric(trim($value));
     }
 
-    private function likeMatch(string $subject, string $pattern): bool
+    protected function likeMatch(string $subject, string $pattern): bool
     {
         $regex = '/^' . str_replace(['%', '_'], ['.*', '.'], preg_quote($pattern, '/')) . '$/i';
         return preg_match($regex, $subject) === 1;
@@ -276,7 +276,7 @@ class InMemoryEvaluator implements EvaluatorInterface
      * @param array<string|int, mixed>|object $source
      * @return array<int, mixed>
      */
-    private function resolveFieldValues(array|object $source, string $field): array
+    protected function resolveFieldValues(array|object $source, string $field): array
     {
         $segments = $this->parseFieldSegments($field);
         $candidates = [$source];

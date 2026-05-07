@@ -60,7 +60,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
     {
     }
 
-    private function applyNode(object $builder, Node $node, string $boolean): void
+    protected function applyNode(object $builder, Node $node, string $boolean): void
     {
         if ($node instanceof LogicalNode) {
             $this->applyLogicalNode($builder, $node, $boolean);
@@ -85,7 +85,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         throw new RuntimeException('Unknown AST node received by QueryBuilderEvaluator.');
     }
 
-    private function applyNullComparisonNode(object $builder, \Kevintherm\Exprc\Ast\NullComparisonNode $node, string $boolean): void
+    protected function applyNullComparisonNode(object $builder, \Kevintherm\Exprc\Ast\NullComparisonNode $node, string $boolean): void
     {
         $field = $this->resolver->resolve($node->field);
         
@@ -98,7 +98,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         }
     }
 
-    private function applyLogicalNode(object $builder, LogicalNode $node, string $boolean): void
+    protected function applyLogicalNode(object $builder, LogicalNode $node, string $boolean): void
     {
         $operator = strtoupper($node->operator);
 
@@ -123,7 +123,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         throw new RuntimeException(sprintf('Unsupported logical operator "%s".', $node->operator));
     }
 
-    private function applyComparisonNode(object $builder, ComparisonNode $node, string $boolean): void
+    protected function applyComparisonNode(object $builder, ComparisonNode $node, string $boolean): void
     {
         $field = $this->resolver->resolve($node->field);
         $operator = strtoupper($node->operator);
@@ -151,7 +151,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
     /**
      * @param callable(object): void $callback
      */
-    private function applyNestedWhere(object $builder, string $boolean, callable $callback): void
+    protected function applyNestedWhere(object $builder, string $boolean, callable $callback): void
     {
         $method = $boolean === 'or' ? 'orWhere' : 'where';
         $builder->{$method}(function ($nested) use ($callback): void {
@@ -162,7 +162,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
     /**
      * @param array<int, mixed> $values
      */
-    private function applyInClause(object $builder, string $field, array $values, string $boolean, bool $not): void
+    protected function applyInClause(object $builder, string $field, array $values, string $boolean, bool $not): void
     {
         if ($not) {
             $method = $boolean === 'or' ? 'orWhereNotIn' : 'whereNotIn';
@@ -229,7 +229,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         $builder->whereJsonContains($field, $value, 'and', true);
     }
 
-    private function toSqlOperator(string $operator): string
+    protected function toSqlOperator(string $operator): string
     {
         return match ($operator) {
             '=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE' => $operator,
@@ -237,7 +237,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         };
     }
 
-    private function negateNode(Node $node): Node
+    protected function negateNode(Node $node): Node
     {
         if ($node instanceof NotNode) {
             return $node->node;
@@ -258,7 +258,7 @@ class QueryBuilderEvaluator implements EvaluatorInterface
         throw new RuntimeException('Unknown AST node received while negating query expression.');
     }
 
-    private function invertOperator(string $operator): string
+    protected function invertOperator(string $operator): string
     {
         return match (strtoupper($operator)) {
             '=' => '!=',

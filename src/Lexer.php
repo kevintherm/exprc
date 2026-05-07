@@ -57,10 +57,14 @@ class Lexer
                 continue;
             }
 
-            $position = $cursor;
+            // Extension hook
+            $custom = $this->tokenizeCustom($input, $cursor);
+            if ($custom !== null) {
+                $tokens[] = $custom;
+                continue;
+            }
 
-            // Check custom tokens from registry first (if any) or handle our specific logic
-            // For now, let's keep the optimized loop but make it more extensible via Lexer overrides.
+            $position = $cursor;
 
             if ($cursor + 4 < $length && strtolower(substr($input, $cursor, 3)) === 'is' && ctype_space($input[$cursor + 2])) {
                 $lookahead = substr($input, $cursor + 3);
@@ -268,7 +272,18 @@ class Lexer
         return 'NOT ' . $candidate;
     }
 
-    private function parseQuotedString(string $input, int &$cursor): string
+    /**
+     * Override in subclasses to intercept characters before the default lexer logic.
+     * Return a token array or null to fall through to the default handling.
+     *
+     * @return array{type: string, value: mixed, position: int}|null
+     */
+    protected function tokenizeCustom(string $input, int &$cursor): ?array
+    {
+        return null;
+    }
+
+    protected function parseQuotedString(string $input, int &$cursor): string
     {
         $quote = $input[$cursor];
         $cursor++;
@@ -351,7 +366,7 @@ class Lexer
         return (int) $raw;
     }
 
-    private function parseWordOrIdentifier(string $input, int &$cursor): string
+    protected function parseWordOrIdentifier(string $input, int &$cursor): string
     {
         $start = $cursor;
         $length = strlen($input);
